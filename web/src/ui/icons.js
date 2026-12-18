@@ -1,5 +1,6 @@
 // Minimal stroke icon set (24px grid, 1.8 stroke). Original drawings.
 const P = {
+  back: '<path d="M15 5l-7 7 7 7"/>',
   logo: '<path d="M12 2.8 20 7.4v9.2L12 21.2 4 16.6V7.4z"/><path d="M12 12 20 7.4M12 12 4 7.4M12 12v9.2" opacity=".45"/><path d="M7.2 4.9c3-1.9 6.6-1.9 9.6 0" stroke-dasharray="1.6 2"/>',
   atlas: '<circle cx="6" cy="6" r="2.4"/><circle cx="18" cy="7" r="2.4"/><circle cx="12" cy="17.5" r="2.4"/><path d="M8.2 7 15.7 7M7.4 8 10.8 15.4M16.8 9.1l-3.6 6.3"/>',
   stage: '<path d="M12 3 20 7.5v9L12 21l-8-4.5v-9z"/><path d="M12 12v9M12 12l8-4.5M12 12 4 7.5"/>',

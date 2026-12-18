@@ -9,10 +9,11 @@ import { OrbitControls } from 'three/addons/OrbitControls.js';
 export const DISPLAY_CAP = 1_500_000;
 
 function diverging(t) {
-  // t in [-1,1]: blue (in/dent) -> neutral -> amber/red (out/bulge). Colour-blind friendly-ish (blue/orange).
+  // t in [-1,1]: violet (in/dent) -> warm neutral -> orange (out/bulge). Blue/orange axis stays colour-blind friendly.
   const c = Math.max(-1, Math.min(1, t));
-  if (c < 0) { const k = -c; return [0.85 - 0.75 * k, 0.88 - 0.5 * k, 0.9 + 0.08 * k]; }
-  return [0.85 + 0.12 * c, 0.88 - 0.5 * c, 0.9 - 0.8 * c];
+  const Z = [0.914, 0.89, 0.84], N = [0.416, 0.361, 1.0], P = [1.0, 0.541, 0.239];
+  const E = c < 0 ? N : P, k = Math.abs(c);
+  return [Z[0] + (E[0] - Z[0]) * k, Z[1] + (E[1] - Z[1]) * k, Z[2] + (E[2] - Z[2]) * k];
 }
 function sequential(t) {
   const c = Math.max(0, Math.min(1, t));
@@ -50,8 +51,9 @@ export class Stage {
     loop();
   }
 
-  setTheme(dark) {
-    this.grid.material.color?.set?.(dark ? 0x1d2a33 : 0xcbd5e1);
+  /** Grid colour follows the active palette (CSS hex string). */
+  setTheme(gridColor) {
+    if (typeof gridColor === 'string' && gridColor) { this.grid.material.color.set(gridColor); this.grid.material.vertexColors = false; }
   }
 
   resize() {

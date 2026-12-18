@@ -62,9 +62,21 @@ carries a "Synthetic — validation only" pill everywhere it appears, including 
 
 ## Tokens (styles/app.css)
 
-* Colour: `--accent #f5a524` (amber: action), `--verified #2dd4bf` (teal: human-confirmed),
-  `--danger #fb7185`, `--info #7dd3fc`; dark and light surface ramps; deviation ramp blue → grey → orange
-  (colour-blind-safe diverging, sign also given in text).
+Three non-traditional palettes, switchable in Settings (stored per device; old `dark`/`light` values map to Violet/Sand):
+
+| Palette | Background | Action accent | Verified | Suggested | Danger |
+|---|---|---|---|---|---|
+| **Violet night** (default) | aubergine `#110c1d` | electric lime `#c8f53c` | aqua `#4fe3c1` | peach `#ffb07a` (dashed) | coral `#ff5c7a` |
+| **Desert sand** (light) | sand `#f2eadc` | ultraviolet `#5b3cf5` | deep teal `#0e8a70` | burnt apricot `#c2611a` | `#cf2d52` |
+| **Coral reef** | petrol `#04201f` | coral `#ff7a59` | mint `#8ff0c9` | gold `#ffd166` | hot pink `#ff4f8b` |
+
+The deviation ramp is the same in every palette (data semantics must not change with taste):
+violet `#6a5cff` (inward) → warm neutral `#e9e3d6` → orange `#ff8a3d` (outward); the sign is also written in text.
+
+Simplicity rules: inside the Stage there is one bottom bar (the Journey) and a back button; the
+active step and dock tab are filled with the accent; the AI review card asks one question
+(Confirm / Not this) with alternatives as small dashed chips and manual override folded away.
+
 * Type: Inter (Latin), IBM Plex Sans Arabic, JetBrains Mono for numbers; all vendored (no CDN).
 * Radii: 12 / 18 / 24 / pill. Touch targets ≥ 44 pt. Safe-area insets respected.
 * Direction: logical properties only (`inset-inline-start`, `padding-inline-end`) so RTL needs no

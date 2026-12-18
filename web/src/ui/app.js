@@ -23,6 +23,11 @@ const $ = (s, el = document) => el.querySelector(s);
 const f32 = (b) => (!b ? null : b instanceof Float32Array ? b : new Float32Array(b.buffer ? b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) : b));
 const f32bytes = (a) => new Uint8Array(a.buffer, a.byteOffset, a.byteLength);
 const initials = (n = '?') => n.trim().split(/\s+/).slice(0, 2).map((w) => [...w][0]).join('').toUpperCase();
+const THEMES = ['violet', 'sand', 'reef'];
+const normTheme = (v) => (v === 'light' ? 'sand' : v === 'dark' ? 'violet' : THEMES.includes(v) ? v : 'violet');
+const cssVar = (n) => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const cssHex = (n) => parseInt(cssVar(n).replace('#', ''), 16) || 0xffffff;
+function applyTheme(name) { document.documentElement.dataset.theme = name; stage?.setTheme(cssVar('--grid')); document.querySelector('meta[name="theme-color"]')?.setAttribute('content', cssVar('--bg')); }
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 const repo = new Repo();
@@ -160,7 +165,7 @@ function renderShell() {
   document.body.classList.toggle('in-stage', S.view === 'stage');
   $('#root').innerHTML = `
   <header class="orbit">
-    <div class="capsule brand-capsule"><button class="icon-btn" data-go="atlas" aria-label="${t('nav.atlas')}" style="width:auto;padding:0 6px"><span class="brand">${icon('logo')}<span class="hide-sm">${t('app.name')}</span></span></button></div>
+    <div class="capsule brand-capsule"><button class="icon-btn" data-go="atlas" aria-label="${t('common.back')} · ${t('nav.atlas')}" style="width:auto;padding:0 6px"><span class="brand"><span class="back-btn">${icon('back')}</span>${icon('logo')}<span class="hide-sm brand-label">${t('app.name')}</span></span></button></div>
     <div class="capsule crumbs" ${crumbs.length ? '' : 'style="visibility:hidden"'}>${crumbs.join('')}</div>
     <div class="capsule"><button class="icon-btn" data-go="search" aria-label="${t('atlas.search')}">${icon('search')}</button><button class="icon-btn" data-go="settings" aria-label="${t('nav.settings')}"><span class="avatar">${esc(initials(S.user?.name))}</span></button></div>
   </header>
@@ -220,6 +225,7 @@ function renderAtlas() {
   return `<div class="pane"><div class="pane-inner">
     <div class="hero"><p class="meta">${esc(p.code || t('level.project'))}</p><h1>${esc(p.name)}</h1><p>${esc(p.description || '')}</p></div>${search}
     <div class="section-head"><h2>${t('level.facility')}</h2>${edit ? `<button class="btn small" data-act="add-facility">${icon('plus')}${t('level.facility')}</button>` : ''}</div>
+    ${!facs.length && edit ? `<section class="facility glass" style="text-align:center;padding:28px 18px">${icon('atlas', 'width="40" height="40" style="color:var(--accent)"')}<h3 style="margin:10px 0 6px">${t('atlas.startTitle')}</h3><p class="hint" style="margin:0 0 14px">${t('atlas.startBody')}</p><button class="btn primary" data-act="add-facility">${icon('plus')}${t('level.facility')}</button></section>` : ''}
     ${facs.map((f) => `<section class="facility glass"><header><div><h3>${esc(f.name)}</h3><span class="hint">${esc(f.location || '')}</span></div>${edit ? `<button class="btn small" data-act="add-area" data-id="${f.id}">${icon('plus')}${t('level.area')}</button>` : ''}</header>
       <div class="areas">${by('areas', 'facilityId', f.id).map((ar) => {
         const systems = by('systems', 'areaId', ar.id);
@@ -349,11 +355,13 @@ function renderLens(step) {
       <p class="hint">${t('units.why')}</p>
       ${!sc.unitsConfirmed ? `<div class="row"><select class="input" id="unitSel" style="flex:1">${['m', 'mm', 'cm', 'ft', 'in'].map((u) => `<option ${u === (sc.units === 'unknown' ? 'm' : sc.units) ? 'selected' : ''}>${u}</option>`).join('')}</select><button class="btn good" data-act="confirm-units">${icon('check')}${t('units.confirm')}</button></div>` : ''}</div>
     <div class="card"><div class="row" style="justify-content:space-between"><b>${t('review.type')}</b>${typeConfirmed ? `<span class="pill good">${ev('verified')}${esc(t(`type.${a.type}`))}</span>` : ''}</div>
-      ${!rec ? `<p class="hint">${t('analyze.noAnalysis')}</p>` : `${rec.candidates.map((c, i) => `<div class="cand"><span>${ev('suggested')} ${esc(t(`type.${c.type}`))}</span><span class="num">${Math.round(c.confidence * 100)}%</span><div class="bar" style="grid-column:1/-1"><i style="width:${Math.round(c.confidence * 100)}%"></i></div>${!typeConfirmed || a.type !== c.type ? `<div class="row" style="grid-column:1/-1"><button class="btn small good" data-accept="${c.type}">${icon('check')}${t('review.accept')}</button>${i === 0 ? `<button class="btn small" data-act="reject-suggestion">${t('review.reject')}</button>` : ''}</div>` : ''}</div>`).join('')}
+      ${!rec ? `<p class="hint">${t('analyze.noAnalysis')}</p>` : (() => { const [top, ...rest] = rec.candidates; const pct = (c) => Math.round(c.confidence * 100); return !top ? '' : `<div class="cand"><span>${ev('suggested')} <b>${esc(t(`type.${top.type}`))}</b></span><span class="num">${pct(top)}%</span><div class="bar" style="grid-column:1/-1"><i style="width:${pct(top)}%"></i></div></div>
+      ${!typeConfirmed || a.type !== top.type ? `<div class="decision"><button class="btn good" data-accept="${top.type}">${icon('check')}${t('review.accept')}</button><button class="btn" data-act="reject-suggestion">${t('review.reject')}</button></div>` : ''}
+      ${rest.length ? `<div class="alts"><span>${t('review.alts')}</span>${rest.map((c) => `<button data-accept="${c.type}" title="${t('review.accept')}">${esc(t(`type.${c.type}`))} · ${pct(c)}%</button>`).join('')}</div>` : ''}
       <p class="hint" style="margin-top:8px"><b>${t('review.evidence')}:</b> ${rec.evidence.map((e) => esc(t(e.key, { ...e.vars, orient: e.vars.orient ? t(`orient.${e.vars.orient}`) : '', type: e.vars.type ? t(`type.${e.vars.type}`) : '' }))).join(' · ')}</p>
-      <p class="hint">${t('review.method')}</p>`}
-      <label class="field" style="margin-top:8px">${t('review.setType')}<select class="input" id="typeSel">${ASSET_TYPES.map((x) => `<option value="${x}" ${x === a.type ? 'selected' : ''}>${esc(t(`type.${x}`))}</option>`).join('')}</select></label>
-      <button class="btn small" style="margin-top:8px" data-act="set-type">${t('common.save')}</button></div>`;
+      <p class="hint">${t('review.method')}</p>`; })()}
+      <details style="margin-top:10px"><summary class="hint" style="cursor:pointer">${t('review.setType')}</summary><label class="field" style="margin-top:8px"><select class="input" id="typeSel">${ASSET_TYPES.map((x) => `<option value="${x}" ${x === a.type ? 'selected' : ''}>${esc(t(`type.${x}`))}</option>`).join('')}</select></label>
+      <button class="btn small" style="margin-top:8px" data-act="set-type">${t('common.save')}</button></details></div>`;
   }
   if (step === 'measure') {
     const manual = by('measurements', 'scanId', sc.id).filter((m) => m.kind === 'manual');
@@ -530,7 +538,7 @@ function setColor(mode) {
 
 function redrawOverlays() {
   if (S.showFit && !S.showingCmp) stage.showCylinder(scan()?.analysis?.cylinder);
-  if (S.showingCmp) for (const l of S.anomalyLabels || []) stage.addMarker(l.p, 0xfb7185);
+  if (S.showingCmp) for (const l of S.anomalyLabels || []) stage.addMarker(l.p, cssHex('--danger'));
   drawAnnotations();
 }
 
@@ -679,7 +687,7 @@ async function compare() {
 function drawAnomalies(list, draw = true) {
   S.anomalyLabels = (list || []).slice(0, 8).map((x) => ({ p: x.centroid, text: `#${x.id} ${x.peakDeviation < 0 ? '−' : '+'}${Math.abs(x.peakDeviation).toFixed(4)}` }));
   S.labels = S.anomalyLabels;
-  if (draw) for (const l of S.labels) stage.addMarker(l.p, 0xfb7185);
+  if (draw) for (const l of S.labels) stage.addMarker(l.p, cssHex('--danger'));
   positionLabels();
 }
 
@@ -770,12 +778,12 @@ async function addObservation(position = null) {
   const obs = { id: uid('obs'), text: v.text, severity: v.severity, position, scanId: scan()?.id, photos: [], by: S.user.id, at: new Date().toISOString() };
   ops.push({ store: 'inspections', value: { ...ins, observations: [...(ins.observations || []), obs] } });
   await write(ops, { action: 'observation.create', entity: obs.id, permission: 'observation.create', details: { inspection: ins.id, severity: obs.severity, hasPosition: !!position } });
-  if (position) stage.addMarker(position, 0xf5a524);
+  if (position) stage.addMarker(position, cssHex('--accent'));
   S.inspectionId = ins.id; S.step = 'qa'; renderView();
 }
 
 function drawAnnotations() {
-  for (const ins of inspectionsOf(S.sel.assetId)) for (const o of ins.observations || []) if (o.position && o.scanId === S.sel.scanId) stage.addMarker(o.position, 0xf5a524);
+  for (const ins of inspectionsOf(S.sel.assetId)) for (const o of ins.observations || []) if (o.position && o.scanId === S.sel.scanId) stage.addMarker(o.position, cssHex('--accent'));
 }
 
 async function attachPhoto(file) {
@@ -959,7 +967,7 @@ function renderSettings() {
   <section class="facility glass"><header><h3>${t('settings.profile')}</h3></header>
     <div class="row"><span class="avatar">${esc(initials(S.user.name))}</span><div class="grow"><b>${esc(S.user.name)}</b><div class="hint">${t(`role.${S.user.role}`)}</div></div></div>
     <div class="row" style="margin-top:12px"><span class="hint" style="width:90px">${t('settings.language')}</span><div class="seg"><button data-lang="en" class="${getLang() === 'en' ? 'on' : ''}">English</button><button data-lang="ar" class="${getLang() === 'ar' ? 'on' : ''}">العربية</button></div></div>
-    <div class="row" style="margin-top:8px"><span class="hint" style="width:90px">${t('settings.theme')}</span><div class="seg"><button data-theme="dark" class="${document.documentElement.dataset.theme === 'dark' ? 'on' : ''}">${t('settings.theme.dark')}</button><button data-theme="light" class="${document.documentElement.dataset.theme === 'light' ? 'on' : ''}">${t('settings.theme.light')}</button></div></div>
+    <div style="margin-top:12px"><span class="hint">${t('settings.theme')}</span><div class="swatches" style="margin-top:6px">${[['violet', '#110c1d', '#c8f53c', '#4fe3c1'], ['sand', '#f2eadc', '#5b3cf5', '#ff7a59'], ['reef', '#04201f', '#ff7a59', '#8ff0c9']].map(([k, a, b, c]) => `<button class="swatch ${document.documentElement.dataset.theme === k ? 'on' : ''}" data-theme="${k}"><i style="background:linear-gradient(135deg, ${a} 0 52%, ${b} 52% 78%, ${c} 78%)"></i>${t(`settings.theme.${k}`)}</button>`).join('')}</div></div>
   </section>
   <section class="facility glass"><header><h3>${t('settings.users')}</h3>${admin ? `<button class="btn small" data-set="add-user">${icon('plus')}${t('settings.addUser')}</button>` : ''}</header>
     ${S.data.users.map((u) => `<div class="list-item"><span class="avatar">${esc(initials(u.name))}</span><div class="grow">${esc(u.name)}<small>${t(`role.${u.role}`)}</small></div>${u.id === S.user.id ? `<span class="pill good">●</span>` : `<button class="btn small" data-switch="${u.id}">↺</button>`}</div>`).join('')}
@@ -982,7 +990,7 @@ function renderSettings() {
 
 function bindSettings(v) {
   v.querySelectorAll('[data-lang]').forEach((b) => b.addEventListener('click', async () => { setLang(b.dataset.lang); await repo.kvSet('lang', b.dataset.lang); renderShell(); }));
-  v.querySelectorAll('[data-theme]').forEach((b) => b.addEventListener('click', async () => { document.documentElement.dataset.theme = b.dataset.theme; stage.setTheme(b.dataset.theme === 'dark'); await repo.kvSet('theme', b.dataset.theme); renderShell(); }));
+  v.querySelectorAll('[data-theme]').forEach((b) => b.addEventListener('click', async () => { applyTheme(b.dataset.theme); await repo.kvSet('theme', b.dataset.theme); renderShell(); }));
   v.querySelectorAll('[data-switch]').forEach((b) => b.addEventListener('click', async () => { S.user = find('users', b.dataset.switch); repo.setUser(S.user); await repo.kvSet('currentUser', S.user.id); await repo.write([], { action: 'session.switch', entity: S.user.id, details: {} }); renderShell(); }));
   const acts = {
     'add-user': async () => {
@@ -1065,8 +1073,9 @@ async function onboard() {
 async function boot() {
   await repo.open(DB_NAME);
   setLang((await repo.kvGet('lang')) || (navigator.language?.startsWith('ar') ? 'ar' : 'en'));
-  document.documentElement.dataset.theme = (await repo.kvGet('theme')) || (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
+  document.documentElement.dataset.theme = normTheme((await repo.kvGet('theme')) || (matchMedia('(prefers-color-scheme: light)').matches ? 'sand' : 'violet'));
   stage = new Stage($('#stage'), { onPick });
+  applyTheme(document.documentElement.dataset.theme);
   stage.controls.addEventListener('change', () => { cancelAnimationFrame(boot._r); boot._r = requestAnimationFrame(positionLabels); });
   stage.renderer.domElement.addEventListener('contextmenu', (e) => { e.preventDefault(); radial(e.clientX, e.clientY); });
   let lp; stage.renderer.domElement.addEventListener('pointerdown', (e) => { if (e.pointerType === 'touch') lp = setTimeout(() => radial(e.clientX, e.clientY), 550); });

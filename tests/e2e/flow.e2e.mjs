@@ -54,7 +54,7 @@ try {
   step('hierarchy: project → facility → area → asset');
   await page.click('[data-act="add-project"]');
   await fill([['name', 'North Field Expansion'], ['code', 'NFX-24'], ['description', 'Brownfield tie-in survey']]);
-  await page.click('[data-act="add-facility"]');
+  await page.locator('[data-act="add-facility"]').first().click();
   await fill([['name', 'CPF-1 Central Processing'], ['location', 'Block 7']]);
   await page.click('[data-act="add-area"]');
   await fill([['name', 'Separation train A']]);
@@ -167,7 +167,8 @@ try {
   await shot('08-qa');
 
   step('Settings: add reviewer, switch user, reviewer sees it in Needs you and rejects');
-  await page.click('.dock [data-go="settings"]');
+  assert.equal(await page.locator('.dock').isVisible(), false, 'Stage shows a single bottom bar (journey)');
+  await page.click('.orbit [data-go="settings"]');
   await page.click('[data-set="add-user"]');
   await fill([['name', 'Omar Saleh'], ['role', 'reviewer']]);
   await page.waitForSelector('[data-switch]');
@@ -205,7 +206,7 @@ try {
   await shot('10-report');
 
   step('Audit chain verifies; RBAC blocks technician from admin actions');
-  await page.click('.dock [data-go="settings"]');
+  await page.click('.orbit [data-go="settings"]');
   await page.click('[data-set="verify"]');
   await page.waitForSelector('#auditOut .pill.good');
   const auditN = await page.evaluate(async () => (await window.__rt.repo.auditLog()).length);
@@ -214,10 +215,18 @@ try {
   assert.ok(denied);
   await shot('11-settings');
 
-  step('Arabic RTL + light theme');
+  step('Palettes: three themes apply their tokens');
+  for (const [th, bg] of [['reef', '#04201f'], ['violet', '#110c1d']]) {
+    await page.click(`[data-theme="${th}"]`);
+    assert.equal(await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--bg').trim()), bg);
+  }
+  await page.click('.dock [data-go="atlas"]');
+  await shot('11b-atlas-violet');
+  await page.click('.dock [data-go="settings"]');
+  step('Arabic RTL + sand theme');
   await page.click('[data-lang="ar"]');
   assert.equal(await page.evaluate(() => document.documentElement.dir), 'rtl');
-  await page.click('[data-theme="light"]');
+  await page.click('[data-theme="sand"]');
   await shot('12-settings-ar-light');
   await page.click('.dock [data-go="atlas"]');
   await shot('13-atlas-ar-light');
@@ -236,7 +245,7 @@ try {
   step('backup → encrypted bytes; restore into same workspace');
   const reviewerDenied = await page.evaluate(async () => { try { await window.__rt.repo.restoreBackup(new Uint8Array(4)); return false; } catch (e) { return e.code === 'EPERM'; } });
   assert.ok(reviewerDenied, 'reviewer cannot restore backups');
-  await page.click('.dock [data-go="settings"]');
+  await page.click('.orbit [data-go="settings"]');
   await page.click('[data-switch]'); // back to the admin
   await page.waitForFunction(() => window.__rt.S.user.role === 'admin');
   const rt = await page.evaluate(async () => { const { repo } = window.__rt; const b = await repo.exportBackup({ passphrase: 'correct horse battery' }); const r = await repo.restoreBackup(b, { passphrase: 'correct horse battery' }); return { size: b.length, r }; });
