@@ -8,9 +8,9 @@
 export const ROLES = ['technician', 'engineer', 'reviewer', 'admin'];
 
 const BASE = {
-  technician: ['scan.capture', 'scan.import', 'scan.annotate', 'measure.create', 'inspection.create', 'observation.create', 'report.view'],
-  engineer: ['asset.edit', 'suggestion.decide', 'scan.analyze', 'comparison.run', 'inspection.submit', 'criteria.edit', 'export.data', 'units.confirm', 'hierarchy.edit'],
-  reviewer: ['inspection.review'],
+  technician: ['scan.capture', 'scan.import', 'scan.annotate', 'measure.create', 'inspection.create', 'observation.create', 'report.view', 'daily.create', 'daily.submit'],
+  engineer: ['asset.edit', 'suggestion.decide', 'scan.analyze', 'comparison.run', 'inspection.submit', 'criteria.edit', 'export.data', 'units.confirm', 'hierarchy.edit', 'schedule.edit', 'cost.view', 'cost.edit', 'daily.approve', 'payment.prepare'],
+  reviewer: ['inspection.review', 'payment.certify'],
   admin: ['users.manage', 'ai.external.configure', 'backup.restore', 'data.delete', 'audit.verify'],
 };
 

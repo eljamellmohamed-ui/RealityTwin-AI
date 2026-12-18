@@ -72,3 +72,17 @@ writing. Field accuracy against real LiDAR captures has **not** been measured.
 | User authentication | Not implemented (local profiles only) |
 | iOS app hosting the web workspace (custom scheme, bridge) | Implemented, not testable here. IndexedDB persistence under a custom URL scheme must be verified on device. |
 | Performance on iPhone | Not measured |
+
+## Works — project controls (contracting & maintenance)
+
+| Capability | Status | Evidence / limitation |
+|---|---|---|
+| Schedule: tasks, finish-to-start dependencies with lag, "not before" dates, CPM (early/late dates, float, critical path), cycle detection | Production-candidate | `tests/unit/controls.test.mjs` (textbook network), `tests/e2e/works.e2e.mjs`. Durations are **calendar days**; no working-day calendars, resources or other dependency types (SS/FF/SF) yet. |
+| Planned vs actual progress, behind-schedule flags, S-curve | Production-candidate | Actual progress comes **only** from daily reports; "verified" requires approval by someone other than the author. Weighting by budget, or by duration when budgets are missing (stated on screen). |
+| Daily site reports (weather, manpower, equipment, cumulative % per task, issues, photos, linked scans) with submit / approve / return | Production-candidate | Separation of duties enforced in `reportTransition`; every step in the audit chain. Photos are downscaled to 1600 px JPEG on device. |
+| Expenses (category, vendor, reference, task, receipt photo), CSV export | Production-candidate | Amounts handled in integer cents. Single currency per project; no FX. |
+| Earned value (BAC, PV, EV, AC, SPI, CPI, EAC) | Production-candidate | Needs a budget on every task; derived from entered data, not audited accounts. |
+| Payment applications (cumulative verified value, previous, retention, advance recovery), prepare → certify | Production-candidate | **Not a tax invoice.** Taxes, e-invoicing and statutory deductions depend on jurisdiction and contract and are not computed. |
+| Printable progress report, daily report, payment application | Production-candidate | Browser print / Save as PDF. |
+| Import from / export to Primavera P6, MS Project, ERP | Not implemented | Planned (XER / MSPDI XML / CSV). |
+| Multi-user on several devices | Not implemented | Single-device local data, like the rest of the workspace; roles are a workflow control on one device. |

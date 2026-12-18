@@ -10,11 +10,12 @@ import { appendAudit, verifyAudit, sha256Hex, assertCan, encryptBytes, decryptBy
 import { createZip, readZip } from '../core/zip.js';
 
 export const DB_NAME = 'RealityTwinAI_3';
-export const DB_VERSION = 1;
-export const ENTITY_STORES = ['projects', 'facilities', 'areas', 'systems', 'assets', 'scans', 'inspections', 'measurements', 'users'];
+export const DB_VERSION = 2; // v2: project controls (tasks, dailyReports, expenses, payments)
+export const ENTITY_STORES = ['projects', 'facilities', 'areas', 'systems', 'assets', 'scans', 'inspections', 'measurements', 'users', 'tasks', 'dailyReports', 'expenses', 'payments'];
 const INDEXES = {
   facilities: ['projectId'], areas: ['facilityId'], systems: ['areaId'], assets: ['systemId', 'areaId', 'tag'],
   scans: ['assetId', 'sha256'], inspections: ['assetId'], measurements: ['scanId'],
+  tasks: ['projectId'], dailyReports: ['projectId'], expenses: ['projectId'], payments: ['projectId'],
 };
 
 const req = (r) => new Promise((res, rej) => { r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });

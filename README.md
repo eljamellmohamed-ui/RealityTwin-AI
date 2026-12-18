@@ -4,6 +4,7 @@ Local-first reality capture, analysis, QA/QC and digital-twin workspace for indu
 The primary target is iPhone 16 Pro Max (LiDAR). The same workspace runs on iPad and desktop browsers.
 
 * **Web workspace** (`web/`): a PWA with no build step and no CDN. It contains the Stage, Journey and Lens UI, the geometry engine in a Web Worker, and IndexedDB storage.
+* **Works** (project controls for contracting and maintenance): schedule with critical path, daily site reports with approval, expenses, earned value and payment applications. See `docs/04_CAPABILITY_STATUS.md`.
 * **iOS app** (`ios/`): SwiftUI and ARKit LiDAR capture. It hosts the same workspace and passes captures to it. The shared geometry lives in the `RealityTwinCore` Swift package, which is unit-tested on Linux.
 * **Optional AI relay** (`server/`): forwards previewed, consented context packets to Claude. It is off by default.
 

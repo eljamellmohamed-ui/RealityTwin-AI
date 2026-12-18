@@ -12,6 +12,7 @@
     "test:interop": "tests/interop/run.sh",
     "test:swift": "cd ios/Packages/RealityTwinCore && swift test",
     "test:swift:docker": "docker run --rm -v \"$PWD/ios/Packages/RealityTwinCore\":/pkg -w /pkg swift:6.0-jammy swift test",
-    "test:swift-interop": "tests/interop/swift_ply.sh"
+    "test:swift-interop": "tests/interop/swift_ply.sh",
+    "test:e2e:works": "node tests/e2e/works.e2e.mjs"
   }
 }

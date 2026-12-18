@@ -1,7 +1,7 @@
 // RealityTwin AI 3.0 — web workspace controller.
 // Layout: Spatial Stage (3D, always behind) + Orbit bar (context) + Journey rail
 // (7 steps) + Lens cards (contextual actions) + Atlas / Needs-you / Settings panes.
-import { Repo, uid, DB_NAME } from '../data/db.js';
+import { Repo, uid, DB_NAME, ENTITY_STORES } from '../data/db.js';
 import { t, setLang, getLang, num } from '../i18n.js';
 import { icon, journeyRing } from './icons.js';
 import { Stage } from './viewer.js';
@@ -14,6 +14,7 @@ import { buildReportHTML } from '../core/report.js';
 import { exportIFC } from '../core/ifc.js';
 import { FORMATS } from '../core/formats/index.js';
 import { ASSET_TYPES } from '../core/recognition/classifier.js';
+import { createWorks } from './works.js';
 
 const APP_VERSION = '3.0.0';
 const STEPS = ['capture', 'analyze', 'review', 'measure', 'compare', 'qa', 'report'];
@@ -39,7 +40,7 @@ let stage;
 
 // ---------------------------------------------------------------- data access
 async function load() {
-  for (const s of ['projects', 'facilities', 'areas', 'systems', 'assets', 'scans', 'inspections', 'measurements', 'users']) S.data[s] = await repo.all(s);
+  for (const s of ENTITY_STORES) S.data[s] = await repo.all(s);
 }
 const by = (store, key, val) => S.data[store].filter((x) => x[key] === val);
 const find = (store, id) => S.data[store].find((x) => x.id === id) || null;
@@ -63,6 +64,14 @@ async function write(ops, meta) {
   }
 }
 const guard = (perm) => { if (can(S.user, perm)) return true; toast(t('common.denied', { role: t(`role.${S.user.role}`) }), true); return false; };
+/** Open a generated HTML document (print / Save as PDF); falls back to a download when pop-ups are blocked. */
+function openHTML(html, name) {
+  const url = URL.createObjectURL(new Blob([html], { type: 'text/html' }));
+  const w = window.open(url, '_blank');
+  if (!w) download(new TextEncoder().encode(html), name, 'text/html');
+  setTimeout(() => URL.revokeObjectURL(url), 60000);
+}
+const works = createWorks({ S, repo, find, by, write, prompt, modal, toast, guard, esc, icon, t, num, can, uid, download, openHTML, userName, cssVar, APP_VERSION, renderView: () => renderView() });
 
 // ---------------------------------------------------------------- journey status
 function journey(a) {
@@ -127,7 +136,7 @@ function prompt(title, fields, { submit = t('common.save') } = {}) {
     const body = fields.map((f) => f.type === 'select'
       ? `<label class="field">${esc(f.label)}<select class="input" name="${f.name}">${f.options.map(([v, l]) => `<option value="${esc(v)}" ${v === f.value ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></label>`
       : f.type === 'textarea' ? `<label class="field">${esc(f.label)}<textarea class="input" name="${f.name}" ${f.required ? 'required' : ''}>${esc(f.value || '')}</textarea></label>`
-        : `<label class="field">${esc(f.label)}<input class="input" name="${f.name}" type="${f.type || 'text'}" value="${esc(f.value || '')}" ${f.required ? 'required' : ''} ${f.step ? `step="${f.step}"` : ''} ${f.minlength ? `minlength="${f.minlength}"` : ''} autocomplete="off"></label>`).join('');
+        : `<label class="field">${esc(f.label)}<input class="input" name="${f.name}" type="${f.type || 'text'}" value="${esc(f.value || '')}" ${f.required ? 'required' : ''} ${f.step ? `step="${f.step}"` : ''} ${f.accept ? `accept="${f.accept}"` : ''} ${f.minlength ? `minlength="${f.minlength}"` : ''} autocomplete="off"></label>`).join('');
     let settled = false;
     const close = modal(`<h3>${esc(title)}</h3><form class="stack">${body}<div class="row" style="justify-content:flex-end"><button type="button" class="btn" data-close>${t('common.cancel')}</button><button class="btn primary" type="submit">${esc(submit)}</button></div></form>`, {
       onMount(m, closeFn) {
@@ -170,7 +179,7 @@ function renderShell() {
     <div class="capsule"><button class="icon-btn" data-go="search" aria-label="${t('atlas.search')}">${icon('search')}</button><button class="icon-btn" data-go="settings" aria-label="${t('nav.settings')}"><span class="avatar">${esc(initials(S.user?.name))}</span></button></div>
   </header>
   <nav class="dock capsule" aria-label="Main">
-    ${[['atlas', 'atlas'], ['stage', 'stage'], ['inbox', 'inbox'], ['settings', 'settings']].map(([v, ic]) => `<button data-go="${v}" class="${S.view === v ? 'on' : ''}" aria-current="${S.view === v}">${icon(ic)}<span>${t(`nav.${v}`)}</span>${v === 'inbox' && nAttn ? `<span class="badge">${nAttn}</span>` : ''}</button>`).join('')}
+    ${[['atlas', 'atlas'], ['works', 'works'], ['stage', 'stage'], ['inbox', 'inbox'], ['settings', 'settings']].map(([v, ic]) => `<button data-go="${v}" class="${S.view === v ? 'on' : ''}" aria-current="${S.view === v}">${icon(ic)}<span>${t(`nav.${v}`)}</span>${v === 'inbox' && nAttn ? `<span class="badge">${nAttn}</span>` : ''}</button>`).join('')}
   </nav>
   <button class="orb" id="orb" aria-label="${t('assistant.title')}">${icon('spark')}</button>
   <div id="view"></div>
@@ -195,6 +204,7 @@ function renderView() {
   if (S.view === 'atlas') v.innerHTML = renderAtlas();
   else if (S.view === 'inbox') v.innerHTML = renderInbox();
   else if (S.view === 'settings') v.innerHTML = renderSettings();
+  else if (S.view === 'works') v.innerHTML = works.render();
   else v.innerHTML = renderStageChrome();
   bindView(v);
 }
@@ -223,7 +233,7 @@ function renderAtlas() {
   const edit = can(S.user, 'hierarchy.edit');
   const facs = by('facilities', 'projectId', p.id);
   return `<div class="pane"><div class="pane-inner">
-    <div class="hero"><p class="meta">${esc(p.code || t('level.project'))}</p><h1>${esc(p.name)}</h1><p>${esc(p.description || '')}</p></div>${search}
+    <div class="hero"><p class="meta">${esc(p.code || t('level.project'))}</p><h1>${esc(p.name)}</h1><p>${esc(p.description || '')}</p><button class="btn small" data-go2="works">${icon('works', 'width="16" height="16"')}${t('nav.works')}</button></div>${search}
     <div class="section-head"><h2>${t('level.facility')}</h2>${edit ? `<button class="btn small" data-act="add-facility">${icon('plus')}${t('level.facility')}</button>` : ''}</div>
     ${!facs.length && edit ? `<section class="facility glass" style="text-align:center;padding:28px 18px">${icon('atlas', 'width="40" height="40" style="color:var(--accent)"')}<h3 style="margin:10px 0 6px">${t('atlas.startTitle')}</h3><p class="hint" style="margin:0 0 14px">${t('atlas.startBody')}</p><button class="btn primary" data-act="add-facility">${icon('plus')}${t('level.facility')}</button></section>` : ''}
     ${facs.map((f) => `<section class="facility glass"><header><div><h3>${esc(f.name)}</h3><span class="hint">${esc(f.location || '')}</span></div>${edit ? `<button class="btn small" data-act="add-area" data-id="${f.id}">${icon('plus')}${t('level.area')}</button>` : ''}</header>
@@ -474,6 +484,7 @@ function bindView(v) {
     acts[k]?.();
   }));
   if (S.view === 'settings') bindSettings(v);
+  if (S.view === 'works') works.bind(v);
   positionLabels();
 }
 
