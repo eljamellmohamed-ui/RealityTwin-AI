@@ -309,11 +309,15 @@ function renderLens(step) {
 
   if (step === 'capture') {
     const scs = scansOf(a.id);
+    const sc0 = scan();
+    const logs = by('measurements', 'assetId', a.id).filter((m) => m.kind === 'field-log');
     return head(t('capture.title')) + `<div class="warn-box" style="border-color:var(--info);background:color-mix(in srgb,var(--info) 12%,transparent)">${t('capture.native')}</div>
     <div class="row" style="margin:12px 0"><button class="btn primary" data-act="import">${icon('upload')}${t('capture.importHere')}</button></div>${busy}
     <p class="hint">${Object.entries(FORMATS).filter(([, f]) => f.import).map(([k]) => k.toUpperCase()).join(' · ')}</p>
     <div class="section-head" style="margin-top:14px"><h2>${t('capture.scans')}</h2></div>
     ${scs.map((s) => `<div class="list-item"><button class="btn small ${s.id === S.sel.scanId ? 'primary' : ''}" data-scan="${s.id}">${icon('stage')}</button><div class="grow"><b>${esc(s.name)}</b><small class="num">${(s.pointCount || 0).toLocaleString('en')} pts · ${esc((s.format || '').toUpperCase())} · ${esc((s.importedAt || '').slice(0, 10))}${s.analysis ? ` · ${t(`analyze.verdict.${s.analysis.quality.verdict}`)}` : ''}</small></div>${s.synthetic ? `<span class="pill warn">${t('capture.synthetic')}</span>` : ''}${s.isReference ? `<span class="pill good">${t('capture.ref')}</span>` : can(S.user, 'scan.analyze') ? `<button class="btn small" data-setref="${s.id}" title="${t('capture.setRef')}">★</button>` : ''}</div>`).join('') || `<p class="hint">${t('atlas.empty')}</p>`}
+    ${sc0 && can(S.user, 'hierarchy.edit') ? `<button class="btn small" data-act="move-scan" style="margin-top:8px">${t('capture.move')}</button>` : ''}
+    ${logs.length ? `<div class="section-head" style="margin-top:14px"><h2>${t('capture.fieldlog')}</h2></div>${logs.map((l) => `<div class="list-item"><div class="grow"><b>${esc(l.label)}</b><small>${esc((l.at || '').slice(0, 10))} · ${esc(l.notes || '')}</small></div>${l.migrated ? '<span class="pill">2.0</span>' : ''}</div>`).join('')}` : ''}
     <hr class="soft"><details><summary class="hint" style="cursor:pointer">${icon('flask', 'width="14" height="14"')} ${t('stage.lab')}</summary><p class="hint">${getLang() === 'ar' ? 'بيانات اصطناعية ذات حقيقة معروفة لاختبار الخوارزميات. ليست لقطات LiDAR.' : 'Synthetic geometry with known ground truth for validating algorithms. Not LiDAR captures.'}</p>
     <div class="row">${[['vessel', 'Vessel + nozzle'], ['vessel-dented', 'Same vessel, 25 mm dent, moved'], ['vessel-partial', 'Partial (200°) shell'], ['room', 'Floor + 2 walls']].map(([k, l]) => `<button class="btn small" data-synth="${k}">${esc(l)}</button>`).join('')}</div></details>`;
   }
@@ -453,7 +457,7 @@ function bindView(v) {
     analyze: analyze, compare: compare, 'close-lens': () => { S.step = null; renderView(); },
     reset: () => stage.frame(), fit: toggleFit, 'confirm-units': confirmUnits, 'set-type': () => setType($('#typeSel').value, 'user'),
     'reject-suggestion': rejectSuggestion, 'save-measure': saveMeasure, 'new-inspection': newInspection, 'save-criteria': saveCriteria,
-    'add-obs': () => addObservation(), report: generateReport, ask: toggleAssistant,
+    'add-obs': () => addObservation(), report: generateReport, ask: toggleAssistant, 'move-scan': moveScan,
   };
   v.querySelectorAll('[data-act]').forEach((b) => b.addEventListener('click', () => {
     const k = b.dataset.act;
@@ -564,6 +568,20 @@ async function importFile(file, { synthetic = false, name = null } = {}) {
   } catch (err) {
     toast(t('common.error', { msg: err.message }), true);
   } finally { S.busy.capture = false; renderView(); }
+}
+
+/** Re-link the selected scan (and its inspections) to another asset — e.g. migrated 2.0 files. */
+async function moveScan() {
+  if (!guard('hierarchy.edit')) return;
+  const sc = scan();
+  const options = S.data.assets.filter((x) => x.id !== sc.assetId && !x.container).map((x) => [x.id, `${x.tag} · ${x.name}`]);
+  if (!options.length) return toast(t('atlas.empty'), true);
+  const v = await prompt(t('capture.move'), [{ name: 'assetId', label: t('level.asset'), type: 'select', value: options[0][0], options }]);
+  if (!v) return;
+  const ops = [{ store: 'scans', value: { ...sc, assetId: v.assetId, isReference: false } }];
+  for (const i of S.data.inspections.filter((x) => x.scanId === sc.id)) ops.push({ store: 'inspections', value: { ...i, assetId: v.assetId } });
+  await write(ops, { action: 'scan.relink', entity: sc.id, permission: 'hierarchy.edit', details: { from: sc.assetId, to: v.assetId } });
+  openAsset(v.assetId, 'capture', sc.id);
 }
 
 /** One reference per asset: the baseline used by Compare (and for completeness). */

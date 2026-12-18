@@ -148,6 +148,7 @@ export class Repo {
 
   /** Non-destructive: reads 2.0 data and creates a 'Migrated from 2.0' project. The 2.0 DB is left untouched. */
   async migrateV2() {
+    assertCan(this.user, 'hierarchy.edit');
     const old = await new Promise((resolve, reject) => { const r = indexedDB.open('RealityTwinAI_2_0', 1); r.onsuccess = () => resolve(r.result); r.onerror = () => reject(r.error); r.onupgradeneeded = () => { r.transaction.abort(); reject(new Error('2.0 database not present')); }; });
     const tx = old.transaction('records');
     const store = tx.objectStore('records');
@@ -170,25 +171,32 @@ export class Repo {
       assetByTag.set(a.id, asset.id);
       ops.push({ store: 'assets', value: asset });
     }
+    // 2.0 never linked files or QA records to assets. Rather than guess a link, they are
+    // placed on a clearly labelled holder entry from which the user moves them to real assets.
+    let holder = null;
+    const holderId = () => {
+      if (!holder) { holder = { id: uid('ast'), areaId: areaFor('Unlinked 2.0 evidence'), tag: 'RT2-UNLINKED', name: 'Unlinked evidence from RealityTwin 2.0 — move to the correct asset', type: 'unknown', typeSource: null, container: true, migrated: true }; ops.push({ store: 'assets', value: holder }); }
+      return holder.id;
+    };
     let files = 0;
     for (const f of state.files || []) {
       const blob = await blobFor(f.id);
       if (!blob) continue;
       const bytes = new Uint8Array(await new Response(blob).arrayBuffer());
-      const scan = { id: uid('scn'), assetId: null, name: f.name, source: 'migrated-2.0', format: f.type, size: f.size, importedAt: f.date, sha256: await sha256Hex(bytes), units: 'unknown', unitsConfirmed: false, upAxis: 'y', blobId: 'blob_' + f.id };
+      const scan = { id: uid('scn'), assetId: holderId(), name: f.name, source: 'migrated-2.0', format: f.type, size: f.size, importedAt: f.date, sha256: await sha256Hex(bytes), units: 'unknown', unitsConfirmed: false, upAxis: 'y', blobId: 'blob_' + f.id };
       ops.push({ blob: scan.blobId, bytes }, { store: 'scans', value: scan });
       files++;
     }
     for (const s of state.sessions || []) {
       // 2.0 "sessions" were field-log records without geometry: preserved as notes on the asset.
       const id = assetByTag.get(s.asset);
-      ops.push({ store: 'measurements', value: { id: uid('log'), kind: 'field-log', assetId: id || null, scanId: null, label: s.name, notes: [s.type, s.location, s.notes].filter(Boolean).join(' · '), at: s.date, migrated: true } });
+      ops.push({ store: 'measurements', value: { id: uid('log'), kind: 'field-log', assetId: id || holderId(), scanId: null, label: s.name, notes: [s.type, s.location, s.notes].filter(Boolean).join(' · '), at: s.date, migrated: true } });
     }
     for (const q of state.qa || []) {
-      ops.push({ store: 'inspections', value: { id: uid('ins'), assetId: null, title: `2.0 QA record ${q.id}`, status: 'draft', createdBy: this.user?.id, createdAt: q.date, criteria: {}, observations: [{ id: uid('obs'), text: q.finding, severity: { Low: 'minor', Medium: 'major', High: 'critical' }[q.severity] || 'info', photos: [], at: q.date, by: '2.0' }], history: [], migrated: true, legacy: { baseline: q.baseline, followup: q.followup } } });
+      ops.push({ store: 'inspections', value: { id: uid('ins'), assetId: holderId(), title: `2.0 QA record ${q.id}`, status: 'draft', createdBy: this.user?.id, createdAt: q.date, criteria: {}, observations: [{ id: uid('obs'), text: q.finding, severity: { Informational: 'info', Minor: 'minor', Major: 'major', Critical: 'critical' }[q.severity] || 'info', photos: [], at: q.date, by: '2.0' }], history: [], migrated: true, legacy: { baseline: q.baseline, followup: q.followup } } });
     }
     old.close();
-    await this.write(ops, { action: 'migration.v2', entity: project.id, details: { assets: state.assets?.length || 0, sessions: state.sessions?.length || 0, files, qa: state.qa?.length || 0 } });
+    await this.write(ops, { action: 'migration.v2', entity: project.id, permission: 'hierarchy.edit', details: { assets: state.assets?.length || 0, sessions: state.sessions?.length || 0, files, qa: state.qa?.length || 0 } });
     await this.kvSet('migratedV2', new Date().toISOString());
     return { project, assets: state.assets?.length || 0, sessions: state.sessions?.length || 0, files, qa: state.qa?.length || 0 };
   }
