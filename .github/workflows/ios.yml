@@ -22,7 +22,7 @@ concurrency:
 jobs:
   # One macOS job (not two) so a single hosted macOS runner is enough when capacity is tight.
   build:
-    runs-on: macos-15
+    runs-on: macos-15-intel   # arm64 hosted runners were not acquired (capacity), Intel is used instead
     steps:
       - uses: actions/checkout@v4
       - name: RealityTwinCore tests
@@ -59,7 +59,7 @@ jobs:
 
   testflight:
     needs: [build]
-    runs-on: macos-15
+    runs-on: macos-15-intel   # arm64 hosted runners were not acquired (capacity), Intel is used instead
     env:
       ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
       ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
