@@ -1,0 +1,40 @@
+# Publishes the web workspace (web/) to GitHub Pages over HTTPS, so it can be opened in Safari on
+# an iPhone and added to the Home Screen. Free for public repositories. Only static code is
+# published: scans, projects and audit logs stay in the browser's local storage on the device.
+name: Web workspace (Pages)
+
+on:
+  push:
+    branches: [main]
+    paths: [web/**, .github/workflows/pages.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - name: Unit tests
+        run: node --test tests/unit/*.test.mjs
+      - name: Check precache list is current
+        run: node tools/gen-precache.mjs && git diff --exit-code web/precache.js
+      - uses: actions/configure-pages@v5
+        with: { enablement: true }
+      - uses: actions/upload-pages-artifact@v3
+        with: { path: web }
+      - id: deployment
+        uses: actions/deploy-pages@v4
