@@ -38,6 +38,8 @@ cd ios && xcodegen          # generates RealityTwin.xcodeproj from project.yml
 open RealityTwin.xcodeproj  # set your signing team, run on device
 ```
 
+No Mac? `.github/workflows/ios.yml` compiles the app on GitHub's macOS runners and, once App Store Connect secrets are set, uploads it to TestFlight. See [docs/07_INSTALL_ON_IPHONE.md](docs/07_INSTALL_ON_IPHONE.md).
+
 The app bundles `web/` as a resource folder named `Web`. The ARKit parts were **not compiled** in this environment (no Xcode); they were syntax-checked only. See the roadmap, milestone 1.
 
 ## Optional AI relay

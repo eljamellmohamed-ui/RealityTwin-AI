@@ -40,11 +40,13 @@ final class WorkspaceBridge: NSObject, ObservableObject, WKScriptMessageHandler 
     let captureRequests = PassthroughSubject<CaptureRequest, Never>()
     private var pendingAsset: String?
 
+    /// WebKit delivers script messages on the main thread; `assumeIsolated` states that (and traps
+    /// if it were ever violated) so this compiles whether or not the SDK marks the protocol @MainActor.
     nonisolated func userContentController(_ ucc: WKUserContentController, didReceive message: WKScriptMessage) {
-        guard let body = message.body as? [String: Any], body["action"] as? String == "capture",
-              let assetId = body["assetId"] as? String, let tag = body["assetTag"] as? String else { return }
-        let arabic = (body["lang"] as? String) == "ar"
-        Task { @MainActor in
+        MainActor.assumeIsolated {
+            guard let body = message.body as? [String: Any], body["action"] as? String == "capture",
+                  let assetId = body["assetId"] as? String, let tag = body["assetTag"] as? String else { return }
+            let arabic = (body["lang"] as? String) == "ar"
             self.pendingAsset = assetId
             self.captureRequests.send(CaptureRequest(assetId: assetId, assetTag: tag, arabic: arabic))
         }
