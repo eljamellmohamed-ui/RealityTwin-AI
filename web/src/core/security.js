@@ -52,10 +52,12 @@ export async function sha256Hex(data) {
   return hex(await subtle().digest('SHA-256', bytes));
 }
 
-/** Append an audit entry; each entry commits to its predecessor's hash. */
+/** Create the next audit entry; each entry commits to its predecessor's hash.
+ * `chain` may be the full chain or just [tail]. */
 export async function appendAudit(chain, { actor, role, action, entity, details = {}, at = new Date().toISOString() }) {
-  const prev = chain.length ? chain[chain.length - 1].hash : 'GENESIS';
-  const entry = { seq: chain.length + 1, at, actor, role, action, entity, details, prev };
+  const last = chain.length ? chain[chain.length - 1] : null;
+  const prev = last ? last.hash : 'GENESIS';
+  const entry = { seq: (last?.seq || 0) + 1, at, actor, role, action, entity, details, prev };
   entry.hash = await sha256Hex(canonical(entry));
   return entry;
 }
