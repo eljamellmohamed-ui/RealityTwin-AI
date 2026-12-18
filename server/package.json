@@ -1,0 +1,8 @@
+{
+  "name": "realitytwin-assistant-relay",
+  "private": true,
+  "type": "module",
+  "description": "Optional relay that forwards user-previewed, summarised context packets to Claude. Keeps the API credential off field devices.",
+  "scripts": { "start": "node assistant-relay.mjs" },
+  "dependencies": { "@anthropic-ai/sdk": "latest" }
+}
