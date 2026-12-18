@@ -1,7 +1,6 @@
 # Builds the native iPhone app on GitHub's macOS runners (no Mac needed on your side).
 #
-#  core        RealityTwinCore Swift tests on macOS.
-#  build       Compiles the full app for real iPhones (arm64) without signing, and publishes an
+#  build       RealityTwinCore Swift tests, then compiles the full app for real iPhones (arm64) without signing, and publishes an
 #              unsigned .ipa artifact (for sideloading tools that re-sign with your Apple ID).
 #  testflight  Only when the App Store Connect secrets exist: archives with automatic (cloud)
 #              signing and uploads to TestFlight, so the app installs on your iPhone from the
@@ -18,18 +17,14 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  core:
+  # One macOS job (not two) so a single hosted macOS runner is enough when capacity is tight.
+  build:
     runs-on: macos-15
     steps:
       - uses: actions/checkout@v4
       - name: RealityTwinCore tests
         working-directory: ios/Packages/RealityTwinCore
         run: swift test
-
-  build:
-    runs-on: macos-15
-    steps:
-      - uses: actions/checkout@v4
       - run: brew install xcodegen
       - name: Generate Xcode project
         working-directory: ios
@@ -60,7 +55,7 @@ jobs:
         with: { name: build-log, path: ios/build.log }
 
   testflight:
-    needs: [core, build]
+    needs: [build]
     runs-on: macos-15
     env:
       ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
