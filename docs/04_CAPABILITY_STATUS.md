@@ -13,7 +13,7 @@ writing. Field accuracy against real LiDAR captures has **not** been measured.
 
 | Capability | Status | Evidence / limitation |
 |---|---|---|
-| Native LiDAR depth capture (ARKit sceneDepth → fused voxels) | Implemented, not testable here | No Xcode/device in this environment. Fusion logic (`VoxelAccumulator`) is unit-tested on Linux; ARKit glue (`DepthIntegrator`, `CaptureEngine`) is parse-checked only. Needs on-device testing. |
+| Native LiDAR depth capture (ARKit sceneDepth → fused voxels) | Compiles; not yet run on a device | The whole app compiles for iPhone (arm64, Release) on GitHub's macOS runners with no compiler warnings (`.github/workflows/ios.yml`); RealityTwinCore's 15 XCTests pass on macOS and Linux. Not yet run on an iPhone: needs signing (TestFlight or a free Apple ID). |
 | ARKit mesh (ARMeshAnchor) export to PLY | Implemented, not testable here | Same as above. ARKit classifications are room-scale (wall/floor/…), not equipment classes. |
 | Capture HUD (tracking, thermal, confidence/range hints, autosave checkpoints) | Implemented, not testable here | |
 | Web app capture | Not possible | Browsers have no LiDAR access; the web app imports files. Shown as such in the UI. |
