@@ -1,6 +1,8 @@
 # Publishes the web workspace (web/) to GitHub Pages over HTTPS, so it can be opened in Safari on
 # an iPhone and added to the Home Screen. Free for public repositories. Only static code is
 # published: scans, projects and audit logs stay in the browser's local storage on the device.
+# One-time setup by the repository owner: Settings → Pages → Source: "GitHub Actions"
+# (the workflow token cannot enable Pages itself).
 name: Web workspace (Pages)
 
 on:
