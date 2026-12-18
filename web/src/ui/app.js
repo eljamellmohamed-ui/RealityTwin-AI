@@ -311,8 +311,8 @@ function renderLens(step) {
     const scs = scansOf(a.id);
     const sc0 = scan();
     const logs = by('measurements', 'assetId', a.id).filter((m) => m.kind === 'field-log');
-    return head(t('capture.title')) + `<div class="warn-box" style="border-color:var(--info);background:color-mix(in srgb,var(--info) 12%,transparent)">${t('capture.native')}</div>
-    <div class="row" style="margin:12px 0"><button class="btn primary" data-act="import">${icon('upload')}${t('capture.importHere')}</button></div>${busy}
+    return head(t('capture.title')) + `${nativeCapture() ? '' : `<div class="warn-box" style="border-color:var(--info);background:color-mix(in srgb,var(--info) 12%,transparent)">${t('capture.native')}</div>`}
+    <div class="row" style="margin:12px 0">${nativeCapture() ? `<button class="btn primary" data-act="native-capture">${icon('capture')}${t('capture.lidar')}</button>` : ''}<button class="btn ${nativeCapture() ? '' : 'primary'}" data-act="import">${icon('upload')}${t('capture.importHere')}</button></div>${busy}
     <p class="hint">${Object.entries(FORMATS).filter(([, f]) => f.import).map(([k]) => k.toUpperCase()).join(' · ')}</p>
     <div class="section-head" style="margin-top:14px"><h2>${t('capture.scans')}</h2></div>
     ${scs.map((s) => `<div class="list-item"><button class="btn small ${s.id === S.sel.scanId ? 'primary' : ''}" data-scan="${s.id}">${icon('stage')}</button><div class="grow"><b>${esc(s.name)}</b><small class="num">${(s.pointCount || 0).toLocaleString('en')} pts · ${esc((s.format || '').toUpperCase())} · ${esc((s.importedAt || '').slice(0, 10))}${s.analysis ? ` · ${t(`analyze.verdict.${s.analysis.quality.verdict}`)}` : ''}</small></div>${s.synthetic ? `<span class="pill warn">${t('capture.synthetic')}</span>` : ''}${s.isReference ? `<span class="pill good">${t('capture.ref')}</span>` : can(S.user, 'scan.analyze') ? `<button class="btn small" data-setref="${s.id}" title="${t('capture.setRef')}">★</button>` : ''}</div>`).join('') || `<p class="hint">${t('atlas.empty')}</p>`}
@@ -457,6 +457,7 @@ function bindView(v) {
     analyze: analyze, compare: compare, 'close-lens': () => { S.step = null; renderView(); },
     reset: () => stage.frame(), fit: toggleFit, 'confirm-units': confirmUnits, 'set-type': () => setType($('#typeSel').value, 'user'),
     'reject-suggestion': rejectSuggestion, 'save-measure': saveMeasure, 'new-inspection': newInspection, 'save-criteria': saveCriteria,
+    'native-capture': () => { if (guard('scan.capture')) nativeCapture().postMessage({ action: 'capture', assetId: asset().id, assetTag: asset().tag, lang: getLang() }); },
     'add-obs': () => addObservation(), report: generateReport, ask: toggleAssistant, 'move-scan': moveScan,
   };
   v.querySelectorAll('[data-act]').forEach((b) => b.addEventListener('click', () => {
@@ -539,7 +540,7 @@ function toggleFit() {
   renderView();
 }
 
-async function importFile(file, { synthetic = false, name = null } = {}) {
+async function importFile(file, { synthetic = false, name = null, captureMeta = null } = {}) {
   const a = asset();
   if (!a || !guard('scan.import')) return;
   S.busy.capture = true; S.busyMsg = file.name || name; renderView();
@@ -553,10 +554,11 @@ async function importFile(file, { synthetic = false, name = null } = {}) {
     const cloud = await run('import', { name: fname, bytes: copy.buffer }, { transfer: [copy.buffer] });
     const n = scansOf(a.id).length + 1;
     const sc = {
-      id: uid('scn'), assetId: a.id, name: synthetic ? fname : `${a.tag} · ${fname.replace(/\.[^.]+$/, '')}`, source: synthetic ? 'synthetic' : 'import', synthetic,
+      id: uid('scn'), assetId: a.id, name: synthetic ? fname : `${a.tag} · ${fname.replace(/\.[^.]+$/, '')}`, synthetic,
       format: fname.split('.').pop().toLowerCase(), size: bytes.length, sha256: hash, pointCount: cloud.count, hasFaces: !!cloud.faces,
       units: cloud.meta.units || 'unknown', unitsConfirmed: false, upAxis: cloud.meta.upAxis || 'y', importedAt: new Date().toISOString(),
       importedBy: S.user.id, seq: n, blobId: uid('blob'), isReference: false, origin: cloud.meta.origin || null,
+      capture: captureMeta, source: synthetic ? 'synthetic' : captureMeta ? 'native-lidar' : 'import',
     };
     await write([{ blob: sc.blobId, bytes }, { store: 'scans', value: sc }], { action: 'scan.import', entity: sc.id, permission: 'scan.import', details: { asset: a.tag, file: fname, sha256: hash, points: cloud.count, synthetic } });
     S.cloud = { ...cloud, meta: { ...cloud.meta, units: sc.units, upAxis: sc.upAxis } }; S.cloudScanId = sc.id;
@@ -1025,6 +1027,17 @@ function bindSettings(v) {
   persist?.addEventListener('change', async () => { if (persist.checked) persist.checked = await navigator.storage.persist(); });
   navigator.storage?.estimate?.().then((e) => { const el = $('#storageInfo'); if (el) el.textContent = `${(e.usage / 1048576).toFixed(1)} MB / ${(e.quota / 1073741824).toFixed(1)} GB`; });
 }
+
+// ---------------------------------------------------------------- native bridge (iOS app)
+// Present only inside the RealityTwin iOS app (WKWebView). The native side runs the ARKit/LiDAR
+// capture, writes a PLY + JSON sidecar, and calls window.rtNativeImport with a URL served by
+// its own scheme handler. In a normal browser nativeCapture() is null and nothing here runs.
+function nativeCapture() { return window.webkit?.messageHandlers?.rtCapture || null; }
+window.rtNativeImport = async ({ url, name, assetId, sidecar }) => {
+  if (assetId && assetId !== S.sel.assetId) await openAsset(assetId, 'capture');
+  const bytes = new Uint8Array(await (await fetch(url)).arrayBuffer());
+  await importFile(bytes, { name, captureMeta: sidecar || null });
+};
 
 // ---------------------------------------------------------------- onboarding & boot
 async function onboard() {

@@ -1,1 +1,17 @@
-{"type":"module"}
+{
+  "name": "realitytwin-ai",
+  "version": "3.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "serve": "python3 -m http.server 8080 --bind 127.0.0.1 --directory web",
+    "precache": "node tools/gen-precache.mjs",
+    "test": "node --test tests/unit/*.test.mjs",
+    "test:e2e": "node tests/e2e/flow.e2e.mjs",
+    "test:migration": "node tests/e2e/migration.e2e.mjs",
+    "test:interop": "tests/interop/run.sh",
+    "test:swift": "cd ios/Packages/RealityTwinCore && swift test",
+    "test:swift:docker": "docker run --rm -v \"$PWD/ios/Packages/RealityTwinCore\":/pkg -w /pkg swift:6.0-jammy swift test",
+    "test:swift-interop": "tests/interop/swift_ply.sh"
+  }
+}
