@@ -10,11 +10,14 @@ name: iOS
 on:
   push:
     branches: [main]
+    # The app bundles web/, so web changes rebuild it too; docs-only pushes do not.
+    paths: [ios/**, web/**, .github/workflows/ios.yml]
   workflow_dispatch:
 
 concurrency:
   group: ios-${{ github.ref }}
-  cancel-in-progress: true
+  # Hosted macOS runners can queue for a long time; do not throw away a queued build.
+  cancel-in-progress: false
 
 jobs:
   # One macOS job (not two) so a single hosted macOS runner is enough when capacity is tight.
