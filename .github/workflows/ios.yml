@@ -39,8 +39,9 @@ jobs:
           xcodebuild -project RealityTwin.xcodeproj -scheme RealityTwin -configuration Release \
             -destination 'generic/platform=iOS' -derivedDataPath build \
             CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
-            CURRENT_PROJECT_VERSION=${{ github.run_number }} build | tee build.log | grep -E "error:|warning:|BUILD" || true
-          test -d build/Build/Products/Release-iphoneos/RealityTwin.app
+            CURRENT_PROJECT_VERSION=${{ github.run_number }} build > build.log 2>&1 && status=0 || status=$?
+          grep -E "error:|warning:|BUILD (SUCCEEDED|FAILED)" build.log | sort -u | head -200 || true
+          exit $status
       - name: Check bundled workspace
         working-directory: ios
         run: |

@@ -11,24 +11,38 @@ struct CaptureView: View {
     let onDone: (StoredScan?) -> Void
     @EnvironmentObject private var store: ScanStore
     @StateObject private var holder = EngineHolder()
-    @State private var output: CaptureOutput = .fusedPoints
 
     var body: some View {
         ZStack {
             if let engine = holder.engine {
-                ARViewContainer(session: engine.session).ignoresSafeArea()
-                VStack(spacing: 10) {
-                    header(engine)
-                    Spacer()
-                    hints(engine)
-                    controls(engine)
-                }
-                .padding()
+                CaptureScreen(engine: engine, request: request, onDone: onDone)
             }
         }
         .background(Color.black)
         .environment(\.layoutDirection, request.arabic ? .rightToLeft : .leftToRight)
         .onAppear { holder.make(store: store); holder.engine?.start() }
+    }
+}
+
+/// Observes the engine directly so the HUD re-renders on every published change
+/// (an object nested inside another ObservableObject is not observed by SwiftUI).
+private struct CaptureScreen: View {
+    @ObservedObject var engine: CaptureEngine
+    let request: CaptureRequest
+    let onDone: (StoredScan?) -> Void
+    @State private var output: CaptureOutput = .fusedPoints
+
+    var body: some View {
+        ZStack {
+            ARViewContainer(session: engine.session).ignoresSafeArea()
+            VStack(spacing: 10) {
+                header(engine)
+                Spacer()
+                hints(engine)
+                controls(engine)
+            }
+            .padding()
+        }
     }
 
     private func header(_ e: CaptureEngine) -> some View {

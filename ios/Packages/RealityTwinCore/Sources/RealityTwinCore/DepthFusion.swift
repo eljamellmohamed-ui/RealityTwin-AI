@@ -79,6 +79,11 @@ public struct CaptureStats: Sendable, Equatable {
     public var lowConfidenceRatio: Double
     public var outOfRangeRatio: Double
 
+    public init(voxels: Int, confirmedVoxels: Int, acceptedSamples: Int, lowConfidenceRatio: Double, outOfRangeRatio: Double) {
+        self.voxels = voxels; self.confirmedVoxels = confirmedVoxels; self.acceptedSamples = acceptedSamples
+        self.lowConfidenceRatio = lowConfidenceRatio; self.outOfRangeRatio = outOfRangeRatio
+    }
+
     /// Guidance for the operator. Wording matches the web app: advice, not an accuracy claim.
     public var hints: [String] {
         var h: [String] = []

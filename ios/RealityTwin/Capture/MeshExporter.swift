@@ -14,10 +14,12 @@ enum MeshExporter {
             let T = anchor.transform
             let vb = g.vertices, nb = g.normals
             for i in 0..<vb.count {
-                let p = vb.buffer.contents().advanced(by: vb.offset + vb.stride * i).assumingMemoryBound(to: SIMD3<Float>.self).pointee
+                // ARKit stores vertices/normals as packed float3 (12-byte stride): read the three floats,
+                // never a SIMD3<Float> (16-byte size/alignment) from these buffers.
+                let p = float3(vb, i)
                 let w = T * SIMD4<Float>(p, 1)
                 points.append(SIMD3(w.x, w.y, w.z))
-                let n = nb.buffer.contents().advanced(by: nb.offset + nb.stride * i).assumingMemoryBound(to: SIMD3<Float>.self).pointee
+                let n = float3(nb, i)
                 let wn = T * SIMD4<Float>(n, 0)
                 normals.append(simd_normalize(SIMD3(wn.x, wn.y, wn.z)))
             }
@@ -33,6 +35,11 @@ enum MeshExporter {
             }
         }
         return PointCloud(points: points, normals: normals, units: .m, faces: faces)
+    }
+
+    private static func float3(_ src: ARGeometrySource, _ i: Int) -> SIMD3<Float> {
+        let base = src.buffer.contents().advanced(by: src.offset + src.stride * i)
+        return SIMD3(base.load(fromByteOffset: 0, as: Float.self), base.load(fromByteOffset: 4, as: Float.self), base.load(fromByteOffset: 8, as: Float.self))
     }
 
     /// Per-face ARMeshClassification raw values (wall, floor, ceiling, table, seat, window, door, none).
