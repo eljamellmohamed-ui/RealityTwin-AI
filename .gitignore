@@ -7,3 +7,4 @@ ios/Packages/RealityTwinCore/.build/
 *.pyc
 __pycache__/
 .venv/
+dist/
