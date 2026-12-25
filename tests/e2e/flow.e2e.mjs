@@ -104,7 +104,7 @@ try {
   await page.click('[data-step="capture"]');
   await page.click('[data-setref]');
   await page.waitForFunction(() => window.__rt.S.data.scans[0].isReference === true);
-  await page.click('#lens details summary');
+  if (!(await page.evaluate(() => window.__rt.S.labOpen))) await page.click('#lens details summary');
   await page.click('[data-synth="vessel-dented"]');
   await page.waitForFunction(() => window.__rt.S.data.scans.length === 2 && window.__rt.S.data.scans.every((s) => s.analysis), null, { timeout: 120000 });
   await waitIdle('analyze');

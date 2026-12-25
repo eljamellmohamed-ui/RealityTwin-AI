@@ -12,7 +12,7 @@ const en = {
   'journey.compare': 'Compare', 'journey.qa': 'QA/QC', 'journey.report': 'Report',
   'status.done': 'Done', 'status.attention': 'Needs attention', 'status.todo': 'To do', 'status.running': 'Working…',
   'stage.empty.title': 'No scan on stage', 'stage.empty.body': 'Capture with the iPhone app, or import a PLY, OBJ, XYZ, CSV or LAS file.',
-  'stage.import': 'Import scan file', 'stage.lab': 'Validation Lab (synthetic)', 'stage.selectAsset': 'Select an asset first',
+  'stage.import': 'Import scan file', 'stage.lab': 'Demo data (not a real scan)', 'stage.selectAsset': 'Select an asset first',
   'stage.points': 'points', 'stage.displaying': 'Displaying {shown} of {total} points',
   'color.rgb': 'Colour', 'color.height': 'Height', 'color.deviation': 'Deviation', 'color.mono': 'Mono',
   'tool.measure': 'Measure', 'tool.annotate': 'Annotate', 'tool.focus': 'Focus', 'tool.reset': 'Reset view', 'tool.fit': 'Show fit',
@@ -23,7 +23,7 @@ const en = {
   'units.why': 'Measurements are shown in source units until a person confirms the unit. LiDAR captures from the iPhone app are metres.',
   'capture.title': 'Capture', 'capture.native': 'LiDAR capture runs in the native iPhone app (ARKit). This web workspace imports its exports.',
   'capture.importHere': 'Import a scan for this asset', 'capture.scans': 'Scans of this asset', 'capture.duplicate': 'This file was already imported as “{name}”.',
-  'capture.synthetic': 'Synthetic — validation only', 'capture.ref': 'Reference', 'atlas.startTitle': 'Start here', 'atlas.startBody': 'Add a facility, then areas and assets. Each asset gets its own scans, checks and report.', 'review.alts': 'Or maybe:', 'common.back': 'Back', 'settings.theme.violet': 'Violet night', 'settings.theme.sand': 'Desert sand', 'settings.theme.reef': 'Coral reef', 'capture.lidar': 'Capture with LiDAR', 'capture.move': 'Move scan to another asset…', 'capture.fieldlog': 'Field log', 'legend.neg': '− inward / below', 'legend.pos': '+ outward / above', 'capture.setRef': 'Use as reference',
+  'capture.synthetic': 'Demo data — not a real scan', 'capture.ref': 'Reference', 'atlas.startTitle': 'Start here', 'atlas.startBody': 'Add a facility, then areas and assets. Each asset gets its own scans, checks and report.', 'review.alts': 'Or maybe:', 'common.back': 'Back', 'settings.theme.violet': 'Violet night', 'settings.theme.sand': 'Desert sand', 'settings.theme.reef': 'Coral reef', 'capture.lidar': 'Capture with LiDAR', 'capture.move': 'Move scan to another asset…', 'capture.fieldlog': 'Field log', 'legend.neg': '− inward / below', 'legend.pos': '+ outward / above', 'capture.setRef': 'Use as reference',
   'analyze.title': 'Analyze', 'analyze.run': 'Run analysis', 'analyze.rerun': 'Re-run analysis', 'analyze.steps': 'Pipeline',
   'analyze.quality': 'Scan quality', 'analyze.verdict.good': 'Complete & clean', 'analyze.verdict.review': 'Review before use', 'analyze.verdict.recapture': 'Recapture advised',
   'analyze.thresholds': 'Thresholds used', 'analyze.noAnalysis': 'Not analysed yet.',
@@ -117,7 +117,7 @@ const ar = {
   'journey.compare': 'المقارنة', 'journey.qa': 'ضبط الجودة', 'journey.report': 'التقرير',
   'status.done': 'مكتمل', 'status.attention': 'يحتاج انتباهًا', 'status.todo': 'مطلوب', 'status.running': 'جارٍ العمل…',
   'stage.empty.title': 'لا يوجد مسح على المسرح', 'stage.empty.body': 'التقط بتطبيق iPhone أو استورد ملف PLY أو OBJ أو XYZ أو CSV أو LAS.',
-  'stage.import': 'استيراد ملف مسح', 'stage.lab': 'مختبر التحقق (بيانات اصطناعية)', 'stage.selectAsset': 'اختر أصلًا أولًا',
+  'stage.import': 'استيراد ملف مسح', 'stage.lab': 'بيانات تجريبية (ليست مسحًا حقيقيًا)', 'stage.selectAsset': 'اختر أصلًا أولًا',
   'stage.points': 'نقطة', 'stage.displaying': 'يُعرض {shown} من {total} نقطة',
   'color.rgb': 'الألوان', 'color.height': 'الارتفاع', 'color.deviation': 'الانحراف', 'color.mono': 'أحادي',
   'tool.measure': 'قياس', 'tool.annotate': 'ملاحظة', 'tool.focus': 'تركيز', 'tool.reset': 'إعادة العرض', 'tool.fit': 'إظهار الملاءمة',
@@ -128,7 +128,7 @@ const ar = {
   'units.why': 'تُعرض القياسات بوحدات المصدر حتى يؤكد شخص الوحدة. لقطات LiDAR من تطبيق iPhone بالمتر.',
   'capture.title': 'الالتقاط', 'capture.native': 'يتم الالتقاط بـ LiDAR في تطبيق iPhone الأصلي (ARKit). مساحة العمل هذه تستورد مخرجاته.',
   'capture.importHere': 'استيراد مسح لهذا الأصل', 'capture.scans': 'مسوحات هذا الأصل', 'capture.duplicate': 'تم استيراد هذا الملف سابقًا باسم «{name}».',
-  'capture.synthetic': 'اصطناعي — للتحقق فقط', 'capture.ref': 'مرجع', 'atlas.startTitle': 'ابدأ من هنا', 'atlas.startBody': 'أضف منشأة، ثم المناطق والأصول. لكل أصل مسوحاته وفحوصاته وتقريره.', 'review.alts': 'أو ربما:', 'common.back': 'رجوع', 'settings.theme.violet': 'ليل بنفسجي', 'settings.theme.sand': 'رمال الصحراء', 'settings.theme.reef': 'شعاب مرجانية', 'capture.lidar': 'التقاط بـ LiDAR', 'capture.move': 'نقل المسح إلى أصل آخر…', 'capture.fieldlog': 'سجل ميداني', 'legend.neg': '− للداخل / أدنى', 'legend.pos': '+ للخارج / أعلى', 'capture.setRef': 'استخدامه كمرجع',
+  'capture.synthetic': 'بيانات تجريبية — ليست مسحًا', 'capture.ref': 'مرجع', 'atlas.startTitle': 'ابدأ من هنا', 'atlas.startBody': 'أضف منشأة، ثم المناطق والأصول. لكل أصل مسوحاته وفحوصاته وتقريره.', 'review.alts': 'أو ربما:', 'common.back': 'رجوع', 'settings.theme.violet': 'ليل بنفسجي', 'settings.theme.sand': 'رمال الصحراء', 'settings.theme.reef': 'شعاب مرجانية', 'capture.lidar': 'التقاط بـ LiDAR', 'capture.move': 'نقل المسح إلى أصل آخر…', 'capture.fieldlog': 'سجل ميداني', 'legend.neg': '− للداخل / أدنى', 'legend.pos': '+ للخارج / أعلى', 'capture.setRef': 'استخدامه كمرجع',
   'analyze.title': 'التحليل', 'analyze.run': 'تشغيل التحليل', 'analyze.rerun': 'إعادة التحليل', 'analyze.steps': 'خطوات المعالجة',
   'analyze.quality': 'جودة المسح', 'analyze.verdict.good': 'مكتمل ونظيف', 'analyze.verdict.review': 'راجع قبل الاستخدام', 'analyze.verdict.recapture': 'يُنصح بإعادة الالتقاط',
   'analyze.thresholds': 'العتبات المستخدمة', 'analyze.noAnalysis': 'لم يُحلَّل بعد.',
@@ -213,6 +213,9 @@ const ar = {
 
 // ---- Works (project controls: schedule, daily reports, costs, payment applications)
 Object.assign(en, {
+  'webcap.title': 'Scanning is not available in the web version', 'webcap.why': 'Safari does not let websites use the LiDAR sensor, so this version cannot scan by itself. It opens scans made by a LiDAR scanning app:',
+  'webcap.s1': 'Open a LiDAR scanning app and scan the asset.', 'webcap.s2': 'Export the scan as PLY (or LAS / XYZ) and save it to Files.', 'webcap.s3': 'Come back here and tap “Import a scan for this asset”.',
+  'webcap.native': 'Scanning inside RealityTwin needs the native iPhone app (TestFlight or a sideloaded install).',
   'nav.works': 'Works', 'works.title': 'Works', 'works.pickProject': 'Open a project first: works are tracked per project.',
   'works.tab.schedule': 'Schedule', 'works.tab.daily': 'Daily reports', 'works.tab.costs': 'Costs', 'works.asOf': 'As of',
   'works.setupTitle': 'Set up the schedule', 'works.setupBody': 'Choose the contract start date and the currency. Durations are in calendar days.',
@@ -249,6 +252,9 @@ Object.assign(en, {
 });
 
 Object.assign(ar, {
+  'webcap.title': 'المسح غير متاح في نسخة الويب', 'webcap.why': 'متصفح Safari لا يسمح للمواقع باستخدام حساس LiDAR، لذلك لا تستطيع هذه النسخة المسح بنفسها. لكنها تفتح المسوحات التي يصنعها تطبيق مسح LiDAR:',
+  'webcap.s1': 'افتح تطبيق مسح LiDAR وامسح المعدة.', 'webcap.s2': 'صدّر المسح بصيغة PLY (أو LAS / XYZ) واحفظه في «الملفات».', 'webcap.s3': 'ارجع هنا واضغط «استيراد مسح لهذا الأصل».',
+  'webcap.native': 'المسح من داخل RealityTwin يحتاج تطبيق iPhone الأصلي (عبر TestFlight أو التثبيت الجانبي).',
   'nav.works': 'التنفيذ', 'works.title': 'التنفيذ', 'works.pickProject': 'افتح مشروعًا أولًا: المتابعة تتم لكل مشروع.',
   'works.tab.schedule': 'الجدول الزمني', 'works.tab.daily': 'التقارير اليومية', 'works.tab.costs': 'التكاليف', 'works.asOf': 'حتى تاريخ',
   'works.setupTitle': 'إعداد الجدول الزمني', 'works.setupBody': 'اختر تاريخ بدء العقد والعملة. المدد بالأيام التقويمية.',

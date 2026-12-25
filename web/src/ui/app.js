@@ -327,14 +327,14 @@ function renderLens(step) {
     const scs = scansOf(a.id);
     const sc0 = scan();
     const logs = by('measurements', 'assetId', a.id).filter((m) => m.kind === 'field-log');
-    return head(t('capture.title')) + `${nativeCapture() ? '' : `<div class="warn-box" style="border-color:var(--info);background:color-mix(in srgb,var(--info) 12%,transparent)">${t('capture.native')}</div>`}
+    return head(t('capture.title')) + `${nativeCapture() ? '' : scs.some((s) => !s.synthetic) ? `<p class="hint">${t('webcap.title')} · ${t('webcap.native')}</p>` : `<div class="warn-box" style="border-color:var(--info);background:color-mix(in srgb,var(--info) 12%,transparent)"><b>${t('webcap.title')}</b><p style="margin:6px 0">${t('webcap.why')}</p><ol style="margin:0;padding-inline-start:20px"><li>${t('webcap.s1')}</li><li>${t('webcap.s2')}</li><li>${t('webcap.s3')}</li></ol><p class="hint" style="margin:6px 0 0">${t('webcap.native')}</p></div>`}
     <div class="row" style="margin:12px 0">${nativeCapture() ? `<button class="btn primary" data-act="native-capture">${icon('capture')}${t('capture.lidar')}</button>` : ''}<button class="btn ${nativeCapture() ? '' : 'primary'}" data-act="import">${icon('upload')}${t('capture.importHere')}</button></div>${busy}
     <p class="hint">${Object.entries(FORMATS).filter(([, f]) => f.import).map(([k]) => k.toUpperCase()).join(' · ')}</p>
     <div class="section-head" style="margin-top:14px"><h2>${t('capture.scans')}</h2></div>
     ${scs.map((s) => `<div class="list-item"><button class="btn small ${s.id === S.sel.scanId ? 'primary' : ''}" data-scan="${s.id}">${icon('stage')}</button><div class="grow"><b>${esc(s.name)}</b><small class="num">${(s.pointCount || 0).toLocaleString('en')} pts · ${esc((s.format || '').toUpperCase())} · ${esc((s.importedAt || '').slice(0, 10))}${s.analysis ? ` · ${t(`analyze.verdict.${s.analysis.quality.verdict}`)}` : ''}</small></div>${s.synthetic ? `<span class="pill warn">${t('capture.synthetic')}</span>` : ''}${s.isReference ? `<span class="pill good">${t('capture.ref')}</span>` : can(S.user, 'scan.analyze') ? `<button class="btn small" data-setref="${s.id}" title="${t('capture.setRef')}">★</button>` : ''}</div>`).join('') || `<p class="hint">${t('atlas.empty')}</p>`}
     ${sc0 && can(S.user, 'hierarchy.edit') ? `<button class="btn small" data-act="move-scan" style="margin-top:8px">${t('capture.move')}</button>` : ''}
     ${logs.length ? `<div class="section-head" style="margin-top:14px"><h2>${t('capture.fieldlog')}</h2></div>${logs.map((l) => `<div class="list-item"><div class="grow"><b>${esc(l.label)}</b><small>${esc((l.at || '').slice(0, 10))} · ${esc(l.notes || '')}</small></div>${l.migrated ? '<span class="pill">2.0</span>' : ''}</div>`).join('')}` : ''}
-    <hr class="soft"><details><summary class="hint" style="cursor:pointer">${icon('flask', 'width="14" height="14"')} ${t('stage.lab')}</summary><p class="hint">${getLang() === 'ar' ? 'بيانات اصطناعية ذات حقيقة معروفة لاختبار الخوارزميات. ليست لقطات LiDAR.' : 'Synthetic geometry with known ground truth for validating algorithms. Not LiDAR captures.'}</p>
+    <hr class="soft"><details id="lab" ${S.labOpen ? 'open' : ''}><summary class="hint" style="cursor:pointer">${icon('flask', 'width="14" height="14"')} ${t('stage.lab')}</summary><p class="hint">${getLang() === 'ar' ? 'بيانات اصطناعية ذات حقيقة معروفة لاختبار الخوارزميات. ليست لقطات LiDAR.' : 'Synthetic geometry with known ground truth for validating algorithms. Not LiDAR captures.'}</p>
     <div class="row">${[['vessel', 'Vessel + nozzle'], ['vessel-dented', 'Same vessel, 25 mm dent, moved'], ['vessel-partial', 'Partial (200°) shell'], ['room', 'Floor + 2 walls']].map(([k, l]) => `<button class="btn small" data-synth="${k}">${esc(l)}</button>`).join('')}</div></details>`;
   }
   if (!sc) return head(t(`journey.${step}`)) + `<p>${t('a.noScan', { asset: a.tag })}</p><button class="btn primary" data-step2="capture">${t('journey.capture')}</button>`;
@@ -466,6 +466,7 @@ function bindView(v) {
   v.querySelectorAll('[data-anomaly]').forEach((b) => b.addEventListener('click', () => focusAnomaly(+b.dataset.anomaly)));
   v.querySelectorAll('[data-photo-for]').forEach((b) => b.addEventListener('click', () => { S.photoFor = b.dataset.photoFor; $('#photo').click(); }));
   v.querySelectorAll('[data-photos]').forEach(async (el) => renderThumbs(el));
+  $('#lab', v)?.addEventListener('toggle', (e) => { S.labOpen = e.target.open; });
   $('#insSel', v)?.addEventListener('change', (e) => { S.inspectionId = e.target.value; renderView(); });
   $('#file', v)?.addEventListener('change', (e) => { const f = e.target.files[0]; e.target.value = ''; if (f) importFile(f); });
   $('#photo', v)?.addEventListener('change', (e) => { const f = e.target.files[0]; e.target.value = ''; if (f) attachPhoto(f); });
